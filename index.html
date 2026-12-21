@@ -107,7 +107,9 @@
     transition:transform .1s, box-shadow .1s;
   }
   .sound-test-btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--blue-shadow)}
-  .sound-status{text-align:center;font-size:13px;color:var(--ink-soft);font-weight:700;margin-top:9px;line-height:1.55}
+  .sound-status{text-align:center;font-size:13px;color:var(--ink-soft);font-weight:700;margin-top:9px;line-height:1.55;min-height:20px}
+  .sound-status.ok{color:var(--green-dark);font-size:14px}
+  .sound-status.err{color:var(--red);font-size:14px;text-align:left;background:var(--red-soft);border-radius:12px;padding:10px 12px;word-break:break-word}
   .icon-btn .badge{
     position:absolute;top:-5px;right:-5px;
     background:var(--coral);color:#fff;font-size:11px;font-weight:800;
@@ -499,7 +501,7 @@
 
     <div class="sound-test-zone">
       <button class="sound-test-btn" id="btn-test-sound">🔊 测试声音</button>
-      <p class="sound-status" id="sound-status">声音：开 · 英文发音是多多的声音。点一下先听多多，再听一个英文词</p>
+      <p class="sound-status" id="sound-status">声音：开 · 点「测试声音」先听多多，再听一个英文词，播没播出来这里会写清楚</p>
     </div>
 
     <div class="diff-row" role="group" aria-label="选择难度">
@@ -551,7 +553,7 @@
   <div class="sheet-body" id="sheet-body"></div>
 </div>
 
-<audio id="voice-audio" preload="auto" playsinline style="display:none"></audio>
+<audio id="voice-audio" preload="auto" playsinline webkit-playsinline style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></audio>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -642,6 +644,14 @@ try {
     });
   }
 } catch(e) {}
+/* 声音默认开：旧版本存下的「关」可能不是用户本意，这次更新后先强制打开一次，
+   之后用户再点开关关掉就按用户的来（标记只写一次）。 */
+try {
+  if (!localStorage.getItem("english-quest-sound-fix-v3")) {
+    state.sound = true;
+    localStorage.setItem("english-quest-sound-fix-v3", "1");
+  }
+} catch(e) { state.sound = true; }
 function save(){
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e) {}
 }
@@ -4721,15 +4731,22 @@ var EN_AUDIO = {
 "Yummy":"data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYzLjE2LjEwMAAAAAAAAAAAAAAA//MoxAAMsEZEAUkAACAUBQMEjl0aMkQIECBAgQAmD4Pg+D4IAgCAIAmD4Pg+/iAEwfB8HwfBAEP//BAEDn4IOQCAAEGABCUs//MoxAgPInKEtY84AKl6MN8WyhYDH/+cxkfoNG/zFc/////////7f//j5Mbg7F4LxLiX///+JZMSy7HjcmA8XsN11rVa4z9g//MoxAYOKc6sAZg4AArUIRyUu1DU+5bY4otXImepQSDzw52ZJnN/////////9Fnb1U92+w6V57IHn1QOx2oXSjRTrtgALVoB//MoxAgPAZa2X88QAP4y3miCM6gvpZbo5mV13spczhVMWvkXzeoZ///////////QUJVf//hUEEkLkg3T/vyHVW8hKgAo5kmT//MoxAcMAxaphGgE/YFaJfmg7Q4y4ddR0XjV+Zf7f//fU7pVtCZ8mvVnRT72ujOrzEaoQIIkB4///yg+1V8ZsiAJAU0Fukjo//MoxBIQMYq8yHgFCU+ZZ+E4VF77pv///8mSTU8mynDgZ0EKRiEY6AAreaT+ETx8wZ8BHf3q+I/xHHfqACaqqvmB8zKAtQrY//MoxAwPAa7dkAsKbYcxMBsRjnjseIV1D/kZPE09jNkAQVfEA5diiYsCD2XF2m0lVqt/6ui48TEGdAbsVmD4/VAUDbd+wqgJ//MoxAsM2P7YyAJMDAhmGnIE7s0ickYQMAWqJ39LMdoaji9hYWWkegTFmWQJEnDgqGv//qN1HtDEZC3H4AGM5XLKIkDnZmT+//MoxBIM+ILqXgPGEBLbjKRRmDMZUjUSWHjmVEEjwVGCKGhK5T3/m//EQFDv/9YgQkAlb96yMEM4I0KedT1pQxgQ8Sh3CDJ6//MoxBkMiVrFmAvEKKHyMesxVDFOQhHc3S6f//8gM4QKWT8I2fRVBIHH61VGZPBpIKTrV09NJG3r0EDqv+zLb//+jqBizyMc//MoxCEL0c7UymgFZpOdw4GFYPlHEf/ISFkH1f/0zdcCMkE5d8pksnks2NYc653xMdU50x/yzJPc48FbEMAAz//xUYsZoluS//MoxCwKAeLYAFgHMO4BToDUg8JbEM4/N3zcGhSz+Zn1PNyttVDb1BESeFPLIGJs///6HRM///zg/JdrqgIA5bgALA/4FJRI//MoxD8NANsGXgJGFgDTBuimCFijdUpQiP1TXeGySnIdL+lf+jZk7SiXG//6DqxRQdXlEuS0AHwMkiigrtiqPCYfc4peGh4a//MoxEYL4eLZvBgFaAaeCoABo+dR////trni6zz2f6pkVjWIwP+UAMB8gwcdjcXMhIcWJFPSAIbu4v0z6x1Vu2ZJGoMOtcb///MoxFELQFLtvAhGJv/+2m5LVq/+lAZe1qkwAzzcAOUAcWcBRBhQOGRyOHVcWcyiviKKmrLKujlV6sZzV9qXKJmnkSoiDn/5//MoxF8MMNrU/BhHIlwmkaowASt3YmSAf5fObGOFU3hSYbYsXGWqJG6VGHnB7WNUnecc/Ia/b/6O2q3Yy//FyKR8L///rgFI//MoxGkMWa7RvigFaCSIBgQCAIAACCiJW2APVXGKF58xHqYfomRt/1HVLR/9ZdQRYy//onETIexl//j2HsO4TIfxPhxgkpI///MoxHINMFa1v08QAP/45SYSJqoxNR3IDDDvHt///+mXaLLMTVFFRi1MQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MoxHgWOqaFf41oAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MoxFoAAANIAcAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV",
 "Zebra":"data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYzLjE2LjEwMAAAAAAAAAAAAAAA//MoxAALyFZcAUkQAEDGXOc5oxQKGLXFYrbUBMNtiA4JwQ6fdy7zlQPnygYU7h/8H1A/y4f//Ofl1A/IKtwJyj9ukNyOfoIF//MoxAsPehKEAZhQAAhjWWpfQxWnBCHrGtBrTunvsrG3/848RAsDdsiOf+tE///QoPx47/U3//9TDzlICn/4OdVKjRpI0cKk//MoxAgO0R6YAZloAI8KEGhFhxgg4mKsgkaq6ApzA3kXCcjnLQihJmaDp007rmv6v/umq6DEozqY+X3//9BvgRUEISf2PTVd//MoxAcO2QKYy9kQAHiQ5hIzSn5cmMw6nsHMuLYlVLIGcSK12rjiVDezt6H//I/qwUFnhtX/+LQ1/////3fVRk0KELUjlrlF//MoxAYNwI7SXgMEFhGAuq8HhGy0Lt1NV09CMljz8pqVQcBBYDsQHHu7FsjVnUX93/Ot+7//+FupX/raPclQouWWWyyAATOr//MoxAoPYPLKXmGEUtKCAJi/7vuZCcYCkS4QuH13rQijs01r2a6obyvGLrFi6sQJBBB8+1ygnWUnAiPOUbXP/vrmlQYNDHho//MoxAcN6a60AIALKBkTjIjPAmhb2bI1uZE431p/t+n1VCKiopgDF9UIJi5G0YTFxKBwICH//lP//01qnm3uyQpABUJVSdaQ//MoxAoN4mLAAJgLKa4DfBBz9AmE/up/q//5f/qhwFEQ4UDhQRMBh4uKqxjiJ0ZnVf//6a3ZxyD3IcUMNRySQADGe8Ph16wl//MoxA0NCI7iWgPKFuei5CksUT6Y0cyvqJgUvOcW1nnvbr///6zgJjCI7tii/8PmzDAoDiomFS2igGIAf8BwWqaB0GQ9HNSW//MoxBMMWI7pv0hAAmTTe45f1oFQ+0issIn/BUiHQV///g0e/Z6wVDoldZVugNZNUSGlSI5H+MKdKdRkSY8rSLN2YDkhiB6g//MoxBwUQR50AZqAAIwGgB6MmJkLlIOiQwvoFg+YPRLtNSCHq/ppIKf/zRbm/ibl5RA9n8+aLkHV//n85//rA5Dp8Dt+EjNc//MoxAYNySK4AY9oAGOrFOSp5ofBND+AGuCRkubgGEEsb9kEKbIGRP9ajQYQlEERNRwjDpL+bp0EGNjOo6mqmk3340BpSudH//MoxAkPESbIAYx4ADIOAq6QRO1PiCQR7EQ1G21esSbG3lMeeFdWKS9Yq85+FK2qW1PNXZ4wI+Hm12wwd7e/hir537rNviCK//MoxAcOmRLMAYZIAAEwzCxYbFlLVXZmDbCOMWd0LDtLSYQF0VVdoXsOGsC5pBC/tw+8GSYXcaEr/xU7/q///VX//xUgg6KZ//MoxAcOoRbAAYZgAMIQMFUp8BM51IdJT3vJAiKILFky2bTi485YYLJPtKwTU+ZmVdKfTlLs/7v8oGMsj/9F3qXw9eifY6dC//MoxAcOQRLEAYlIAAWV8rUFArJPOhPLkwGGiUqJZQJGScwfICJUAflHVdQE/cSzhv8v/+30f/pDHJeXd8CIiP4AiECd3ONw//MoxAkOOOKoAYt4AMXGLLQ5TD6a8QbfD8vpwyerj/jeHzCzJgV7WM1ffPzh7oOCVn9H+eULndX/xX/8NFD6sAsaiAwGgsAU//MoxAsMiI5wEckQADLJETbEhMx8Y5/45gJwwEKauDR4ksFQEeHjB4KyP//4Kgq4FQVBV1U/ksSEdIkx1hwCgqugPkqIhSKj//MoxBMK6F4AAHpMLEIFkFwDKMSkTwiFiXpFwFXXLL//lv///1JMQU1FMy4xMDCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
 };
-/* 统一用页面里这一个 <audio> 元素播多多的声音（中文夸夸 + 英文发音，
-   在 DOM 里、playsinline，对安卓微信等内置浏览器更友好）。
-   移动浏览器要求声音必须由用户手势解锁：第一次点按页面时就解锁
-   AudioContext、预热音频元素，之后所有播放尽量都在点击的
-   调用链里同步触发（不再用 setTimeout 延时自动播放）。 */
+/* 播放链路（修复手机没声音）：
+   主路 WebAudio：点击手势内同步创建/恢复 AudioContext，把内嵌 base64
+   解码成 ArrayBuffer 后 decodeAudioData 播放，不再用 <audio> 直接播
+   data URI（部分安卓 WebView 会拦截/不支持 data URI 音频）。
+   兜底 Blob：WebAudio 不可用或解码失败时，把同一段 mp3 做成 Blob URL
+   交给页面里的 <audio> 元素播。中文夸夸和英文发音都走这一条链路。
+   内嵌 mp3 已抽查可正常解码（英文 16kHz/16kbps、夸夸 24kHz/40kbps）。 */
 var voiceAudio = $("voice-audio");
-var audioUnlocked = false;
 var audioCtx = null;
-var voiceCbs = null;
+var audioGain = null;
+var currentSource = null;   /* 正在播的 AudioBufferSourceNode */
+var currentBtn = null;      /* 正在播的按钮（.speaking 高亮） */
+var currentBlobUrl = null;
+var playSeq = 0;            /* 每次播放递增，旧回调一律忽略 */
+var bufferCache = {};       /* src -> AudioBuffer，解码过的直接复用 */
+var bufferCacheKeys = [];
 var lastAudioToastAt = 0;
 function audioToast(msg){
   var now = Date.now();
@@ -4737,102 +4754,160 @@ function audioToast(msg){
   lastAudioToastAt = now;
   toast(msg);
 }
-function stopVoice(){
-  voiceCbs = null;
-  document.querySelectorAll(".speaking").forEach(function(b){ b.classList.remove("speaking"); });
-  if (voiceAudio){ try { voiceAudio.pause(); } catch(e){} }
+function errText(e){
+  if (!e) return "未知错误";
+  var name = e.name || "Error";
+  var msg = e.message || String(e);
+  return name + (msg && msg !== name ? "：" + msg : "");
 }
-if (voiceAudio){
-  voiceAudio.addEventListener("playing", function(){ audioUnlocked = true; });
-  voiceAudio.addEventListener("ended", function(){
-    var cbs = voiceCbs; voiceCbs = null;
-    if (cbs && cbs.onEnded) cbs.onEnded();
-  });
-}
-
-/* ---------- 首次手势解锁 ---------- */
-function unlockAudio(){
-  if (audioUnlocked && (!audioCtx || audioCtx.state === "running")) return;
+/* 必须在点击手势的同步调用链里调用：创建并 resume AudioContext。 */
+function ensureAudioCtx(){
   try {
     var AC = window.AudioContext || window.webkitAudioContext;
-    if (AC){
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      var buf = audioCtx.createBuffer(1, 1, 22050);
-      var srcNode = audioCtx.createBufferSource();
-      srcNode.buffer = buf;
-      srcNode.connect(audioCtx.destination);
-      srcNode.start(0);
+    if (!AC) return null;
+    if (!audioCtx) {
+      audioCtx = new AC();
+      audioGain = audioCtx.createGain();
+      audioGain.gain.value = 1;
+      audioGain.connect(audioCtx.destination);
     }
-  } catch(e){}
-  if (audioUnlocked || !voiceAudio || !voiceAudio.paused) return;
-  try {
-    voiceAudio.muted = true;
-    if (!voiceAudio.src) voiceAudio.src = VOICE_CLIPS.sound_on;
-    var p = voiceAudio.play();
-    if (p && p.then){
-      p.then(function(){
-        audioUnlocked = true;
-        if (voiceAudio.muted){
-          voiceAudio.pause();
-          try { voiceAudio.currentTime = 0; } catch(e){}
-          voiceAudio.muted = false;
-        }
-      }).catch(function(){ voiceAudio.muted = false; });
+    if (audioCtx.state !== "running") {
+      var rp = audioCtx.resume();
+      if (rp && rp.catch) rp.catch(function(){});
     }
-  } catch(e){ voiceAudio.muted = false; }
+    return audioCtx;
+  } catch(e) { return null; }
 }
+function unlockAudio(){ ensureAudioCtx(); }
 ["pointerdown", "touchend", "click"].forEach(function(ev){
   document.addEventListener(ev, unlockAudio, true);
 });
-
-/* ---------- 播多多的声音（内嵌 mp3：中文夸夸 + 英文发音） ---------- */
-function playVoice(key, cbs){
-  var src = VOICE_CLIPS[key];
-  if (!src){ if (cbs && cbs.onFail) cbs.onFail(); return false; }
-  return playClip(src, cbs, null);
+function clearSpeaking(){
+  document.querySelectorAll(".speaking").forEach(function(b){ b.classList.remove("speaking"); });
+  currentBtn = null;
 }
-function playClip(src, cbs, btn){
-  cbs = cbs || {};
-  if (!state.sound){ if (cbs.onEnded) cbs.onEnded(); return false; }
-  if (!src || !voiceAudio){ if (cbs.onFail) cbs.onFail(); return false; }
-  function clearBtn(){ if (btn) btn.classList.remove("speaking"); }
-  function fail(){
-    clearBtn();
-    var c = voiceCbs; voiceCbs = null;
-    if (c && c.onFail) c.onFail();
-    else audioToast("🔇 声音被浏览器拦住了，点首页「🔊 测试声音」再试，也检查媒体音量/静音开关");
+function stopCurrent(){
+  if (currentSource) {
+    try { currentSource.onended = null; currentSource.stop(); } catch(e){}
+    try { currentSource.disconnect(); } catch(e){}
+    currentSource = null;
   }
+  if (voiceAudio) {
+    voiceAudio.onended = null; voiceAudio.onerror = null; voiceAudio.onplaying = null;
+    try { voiceAudio.pause(); } catch(e){}
+  }
+  if (currentBlobUrl) { try { URL.revokeObjectURL(currentBlobUrl); } catch(e){} currentBlobUrl = null; }
+  clearSpeaking();
+}
+function stopVoice(){ playSeq++; stopCurrent(); }
+
+function clipBytes(src){
+  var comma = src.indexOf(",");
+  var b64 = comma >= 0 ? src.slice(comma + 1) : src;
+  var bin = atob(b64);
+  var bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+function decodeClip(ctx, src){
+  if (bufferCache[src]) return Promise.resolve(bufferCache[src]);
+  return new Promise(function(resolve, reject){
+    var bytes;
+    try { bytes = clipBytes(src); } catch(e) { reject(e); return; }
+    var done = false;
+    function ok(buf){
+      if (done) return; done = true;
+      bufferCache[src] = buf; bufferCacheKeys.push(src);
+      if (bufferCacheKeys.length > 80) delete bufferCache[bufferCacheKeys.shift()];
+      resolve(buf);
+    }
+    function bad(e){ if (!done) { done = true; reject(e || new Error("decodeAudioData 解码失败")); } }
+    try {
+      /* decodeAudioData 会接管 ArrayBuffer，传副本；老 Safari 只支持回调形式 */
+      var p = ctx.decodeAudioData(bytes.buffer.slice(0), ok, bad);
+      if (p && p.then) p.then(ok, bad);
+    } catch(e) { bad(e); }
+  });
+}
+
+/* 兜底：Blob URL + <audio> 元素（不用 data URI） */
+function playViaElement(src, cbs, btn, seq, firstErr){
+  function fail(err){
+    if (seq !== playSeq) return;
+    clearSpeaking();
+    var combined = firstErr
+      ? new Error("WebAudio " + errText(firstErr) + "；音频元素 " + errText(err))
+      : err;
+    if (cbs.onFail) cbs.onFail(combined);
+    else audioToast("🔇 声音没播出来（" + errText(combined) + "），点首页「🔊 测试声音」看诊断");
+  }
+  if (!voiceAudio) { fail(new Error("页面没有音频元素")); return; }
+  var url;
   try {
-    if (btn) btn.classList.add("speaking");
-    voiceCbs = {
-      onEnded: function(){ clearBtn(); if (cbs.onEnded) cbs.onEnded(); },
-      onFail: cbs.onFail
+    url = URL.createObjectURL(new Blob([clipBytes(src)], { type: "audio/mpeg" }));
+  } catch(e) { fail(e); return; }
+  currentBlobUrl = url;
+  voiceAudio.muted = false;
+  voiceAudio.volume = 1;
+  voiceAudio.src = url;
+  voiceAudio.onplaying = function(){
+    if (seq === playSeq && cbs.onStarted) cbs.onStarted({ via: "音频元素", state: "playing" });
+  };
+  voiceAudio.onended = function(){
+    if (seq !== playSeq) return;
+    stopCurrent();
+    if (cbs.onEnded) cbs.onEnded();
+  };
+  voiceAudio.onerror = function(){
+    var me = voiceAudio.error;
+    fail(new Error("音频元素错误" + (me ? " code=" + me.code : "")));
+  };
+  try {
+    var p = voiceAudio.play();
+    if (p && p.catch) p.catch(function(err){ fail(err); });
+  } catch(e) { fail(e); }
+}
+
+/* ---------- 播多多的声音（内嵌 mp3：中文夸夸 + 英文发音） ----------
+   force=true 时无视声音开关强制播放（测试声音用）。 */
+function playVoice(key, cbs, force){
+  var src = VOICE_CLIPS[key];
+  if (!src){ if (cbs && cbs.onFail) cbs.onFail(new Error("没有这条夸夸音频：" + key)); return false; }
+  return playClip(src, cbs, null, force);
+}
+function playClip(src, cbs, btn, force){
+  cbs = cbs || {};
+  if (!force && !state.sound){ if (cbs.onEnded) cbs.onEnded(); return false; }
+  if (!src){ if (cbs.onFail) cbs.onFail(new Error("没有音频数据")); return false; }
+  var seq = ++playSeq;
+  stopCurrent();
+  if (btn) { btn.classList.add("speaking"); currentBtn = btn; }
+  /* 同步在手势内创建/恢复 AudioContext，再异步解码 */
+  var ctx = ensureAudioCtx();
+  if (!ctx) { playViaElement(src, cbs, btn, seq, new Error("浏览器不支持 WebAudio")); return true; }
+  decodeClip(ctx, src).then(function(buffer){
+    if (seq !== playSeq) return;
+    if (ctx.state !== "running") {
+      var rp = ctx.resume();
+      if (rp && rp.catch) rp.catch(function(){});
+    }
+    var node = ctx.createBufferSource();
+    node.buffer = buffer;
+    node.connect(audioGain || ctx.destination);
+    currentSource = node;
+    node.onended = function(){
+      if (seq !== playSeq) return;
+      currentSource = null;
+      clearSpeaking();
+      if (cbs.onEnded) cbs.onEnded();
     };
-    voiceAudio.muted = false;
-    voiceAudio.volume = 1;
-    voiceAudio.pause();
-    if (voiceAudio.src !== src) voiceAudio.src = src;
-    else { try { voiceAudio.currentTime = 0; } catch(e){} }
-    var attempt = function(isRetry){
-      var p;
-      try { p = voiceAudio.play(); } catch(e){ p = null; }
-      if (p && p.then){
-        p.then(function(){ audioUnlocked = true; }).catch(function(err){
-          if (err && err.name === "AbortError") return;
-          if (!isRetry){
-            try { voiceAudio.load(); } catch(e){}
-            attempt(true);
-          } else fail();
-        });
-      } else if (!p && voiceAudio.paused && !isRetry){
-        try { voiceAudio.load(); } catch(e){}
-        attempt(true);
-      }
-    };
-    attempt(false);
-    return true;
-  } catch(e){ fail(); return false; }
+    node.start(0);
+    if (cbs.onStarted) cbs.onStarted({ via: "WebAudio", state: ctx.state });
+  }).catch(function(err){
+    if (seq !== playSeq) return;
+    playViaElement(src, cbs, btn, seq, err);
+  });
+  return true;
 }
 
 /* ---------- 英文点读 / 例句 / 中文夸夸：只播内嵌音频 ---------- */
@@ -4846,12 +4921,14 @@ function enClip(text){
   }
   return EN_AUDIO_LOWER[String(text).trim().toLowerCase()] || null;
 }
-function speakEN(text, btn){
+function speakEN(text, btn, cbs, force){
   var clip = enClip(text);
-  if (clip){ playClip(clip, {}, btn || null); return; }
+  if (clip){ playClip(clip, cbs || {}, btn || null, force); return; }
   /* 4000 个词都有内嵌发音，走到这里只可能是数据对不上：不走浏览器语音合成，
      给一句普通提示，文字和音标都还在卡片上。 */
-  audioToast("🔇 这个词的发音没找到，先看卡片上的音标跟读一遍");
+  var err = new Error("没找到这个词的内嵌发音：" + text);
+  if (cbs && cbs.onFail) cbs.onFail(err);
+  else audioToast("🔇 这个词的发音没找到，先看卡片上的音标跟读一遍");
 }
 /* 例句没有单独内嵌整句音频：点例句播这个词的内嵌发音，
    例句英文和中文翻译就显示在例句框里，边听边看。 */
@@ -5497,9 +5574,12 @@ function renderSoundBtns(){
     b.setAttribute("aria-label", state.sound ? "声音开，点一下关闭" : "声音关，点一下打开");
   });
   var st = $("sound-status");
-  if (st) st.textContent = state.sound
-    ? "声音：开 · 英文发音是多多的声音。点一下先听多多，再听一个英文词"
-    : "声音：关 · 点「测试声音」会先打开声音，再播放给你听";
+  if (st) {
+    st.className = "sound-status";
+    st.textContent = state.sound
+      ? "声音：开 · 点「测试声音」先听多多，再听一个英文词，播没播出来这里会写清楚"
+      : "声音：关 · 点「测试声音」会先把声音打开，再播放给你听";
+  }
 }
 function toggleSound(){
   unlockAudio();
@@ -5515,23 +5595,46 @@ function toggleSound(){
   playVoice("sound_on");
 }
 $("btn-test-sound").addEventListener("click", function(){
+  /* 手势内同步解锁/恢复 AudioContext，然后无视开关强制播放 */
   unlockAudio();
-  if (!state.sound){ state.sound = true; save(); renderSoundBtns(); }
-  toast("🔊 正在测试：先听多多，再听 Hello");
-  var englishPlayed = false;
-  var playEnglish = function(){
-    if (englishPlayed) return;
-    englishPlayed = true;
-    speakEN("Hello", null);
-  };
+  state.sound = true;
+  save();
+  renderSoundBtns();
+  var st = $("sound-status");
+  function setStatus(msg, cls){
+    if (!st) return;
+    st.className = "sound-status" + (cls ? " " + cls : "");
+    st.textContent = msg;
+  }
+  function ctxState(){ return audioCtx ? audioCtx.state : "不支持 WebAudio"; }
+  function failDiag(stage, err){
+    setStatus("❌ " + stage + "播放失败：" + errText(err)
+      + "（播放器状态：" + ctxState() + "，声音开关：开）。"
+      + "请检查手机媒体音量和静音开关，再点一次；还不行就把这行字截图发给多多。", "err");
+    toast("🔇 没播出来，诊断写在测试按钮下面啦");
+  }
+  setStatus("🔊 声音已打开，正在播放多多的声音…（播放器状态：" + ctxState() + "）");
+  var englishDone = false;
+  function playEnglish(){
+    if (englishDone) return;
+    englishDone = true;
+    speakEN("Hello", null, {
+      onStarted: function(info){
+        setStatus("✅ 已播放：多多的声音 + 英文 Hello（" + info.via + "）· 声音：开。"
+          + "如果还是听不到，调大媒体音量、关掉静音开关再点一次。", "ok");
+      },
+      onFail: function(err){ failDiag("英文 Hello ", err); }
+    }, true);
+  }
   playVoice("sound_on", {
+    onStarted: function(info){
+      setStatus("✅ 已播放：多多的声音（" + info.via + "），接着听英文 Hello…", "ok");
+    },
     onEnded: playEnglish,
-    onFail: function(){
-      toast("🔇 多多的声音被拦住了：检查媒体音量/静音开关，再点一次测试");
-      playEnglish();
-    }
-  });
-  setTimeout(playEnglish, 4500);
+    onFail: function(err){ failDiag("多多的声音", err); }
+  }, true);
+  /* 兜底：夸夸播完回调万一没回来，6 秒后也接着播 Hello */
+  setTimeout(playEnglish, 6000);
 });
 document.querySelectorAll(".diff-btn").forEach(function(b){
   b.addEventListener("click", function(){
